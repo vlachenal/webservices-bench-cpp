@@ -96,7 +96,11 @@ namespace {
 }
 
 // Constructors +
-Database::Database(const std::string& name): _pool(anch::sql::SqlConnectionFactory::getInstance().getPool(name)) {
+Database::Database(const std::string& name, const std::string& driver):
+  _pool(anch::sql::SqlConnectionFactory::getInstance().getPool(name)) {
+  if(driver != "SQLite3") {
+    return; // schema created with webservices-bench scripts
+  }
   auto conn = borrow();
   execute(conn.get(), "PRAGMA journal_mode = WAL"); // persistent: stored in database file
   createSchema(conn.get());

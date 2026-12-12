@@ -21,7 +21,8 @@ Differences with the Java implementation:
 - one mapping implementation (the `mapper` header is accepted and the test suite mapper is saved, but Dozer and
   MapStruct are Java libraries) ;
 - no HATEOAS (Spring HATEOAS) and no SOAP (not supported by AnCH framework) ;
-- SQLite database instead of HSQLDB / PostgreSQL / MySQL: the database file and its tables are created at startup ;
+- SQLite database instead of HSQLDB (the database file and its tables are created at startup), PostgreSQL and
+  MySQL/MariaDB with the tables of webservices-bench scripts (see [Databases](#databases)) ;
 - `application/x-thrift` content type is Thrift compact protocol, as Java server and `THttpClient` client
   (`thrift-compact` setting) ;
 - server runtime in test suites is the compiler (`server_jvm_version`) and `AnCH Framework` (`server_jvm_vendor`).
@@ -34,14 +35,16 @@ Differences with the Java implementation:
 | `inc/wsbench`, `src/wsbench` | database, DAO, business, statistics cache, application and protocol endpoints   |
 | `src/nginx.cpp`              | nginx application entry point (`libwsbench-nginx.so`)                           |
 | `thrift/`, `protobuf/`       | IDL copied from webservices-bench (code generated at build time)                 |
-| `conf/wsbench.ini`           | configuration example                                                            |
+| `conf/wsbench.ini`           | configuration example (SQLite)                                                   |
+| `conf/wsbench-postgresql.ini`, `conf/wsbench-mysql.ini` | PostgreSQL and MySQL/MariaDB configuration examples   |
 | `nginx/nginx.conf`           | nginx configuration example                                                      |
 | `test/`                      | unit tests (anch-ut) of every endpoint through `anch::rest::Api::handle`        |
 
 ## Build
 
 Prerequisites: GCC 13+ or Clang, CMake 3.25+, Thrift (compiler and library), Boost headers, Protobuf, SQLite3 and
-AnCH framework installed with REST (nginx, Thrift, Protocol Buffers) and SQLite3 support. The version after 0.4.0
+AnCH framework installed with REST (nginx, Thrift, Protocol Buffers) and SQLite3 support (PostgreSQL and MySQL
+drivers to use these databases). The version after 0.4.0
 (`master`, since [anch-framework#76](https://github.com/vlachenal/anch-framework/pull/76)) is required: it installs
 the nginx module C ABI header, and its SQLite3 driver creates the database file and waits for locks
 (`busy-timeout`):
@@ -75,6 +78,22 @@ Then use `nginx/nginx.conf` (replace its `@...@` placeholders) and `conf/wsbench
 - the second `anch_rest_app` argument is the configuration file. Database file is relative to nginx working
   directory unless it is absolute (`anch::sql.wsbench.database`): nginx removes environment variables from worker
   processes (use the `env` directive to keep `WSBENCH_DB`, `WSBENCH_CPU` and `WSBENCH_MEMORY`).
+
+## Databases
+
+The database is chosen by the configuration file given to `anch_rest_app` (`anch::sql.wsbench.driver`):
+
+| Database      | Configuration                 | Tables                                                                     |
+|---------------|-------------------------------|----------------------------------------------------------------------------|
+| SQLite        | `conf/wsbench.ini`            | created at startup                                                         |
+| PostgreSQL    | `conf/wsbench-postgresql.ini` | webservices-bench `sql/customer.sql` script (`uuid-ossp` extension)        |
+| MySQL/MariaDB | `conf/wsbench-mysql.ini`      | webservices-bench `sql/customer-mysql.sql` script                          |
+
+PostgreSQL and MySQL/MariaDB configurations use the database and the account of the Java implementation
+(`apibenchmark`), which can be changed with `WSBENCH_DB_HOST`, `WSBENCH_DB_PORT`, `WSBENCH_DB`, `WSBENCH_DB_USER` and
+`WSBENCH_DB_PASSWORD` environment variables. Their vacuum statements are the Java implementation ones, except for
+MySQL: `OPTIMIZE TABLE` returns rows, tables are rebuilt with `ALTER TABLE ... FORCE` (as `OPTIMIZE TABLE` on
+InnoDB).
 
 ## License
 
