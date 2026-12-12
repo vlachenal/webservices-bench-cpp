@@ -106,7 +106,10 @@ namespace {
       }
       search.ids = request.ids;
       execute([&]() {
-	for(wsbench::Customer& customer : _app.customers().search(search)) {
+	std::vector<wsbench::Customer> customers = _app.customers().search(search);
+	// Generated structures have no noexcept move constructor: growth would copy every customer
+	result.reserve(customers.size());
+	for(wsbench::Customer& customer : customers) {
 	  toThrift(std::move(customer), result.emplace_back());
 	}
       });
