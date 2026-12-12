@@ -1,15 +1,78 @@
 # webservices-bench-cpp
 
-Project to test AnCH Framework integration.
+C++ implementation of [webservices-bench](https://github.com/vlachenal/webservices-bench) server with
+[AnCH framework](https://github.com/vlachenal/anch-framework), to be called by
+[webservices-bench-client](https://github.com/vlachenal/webservices-bench-client).
 
-## Synopsis
+## Services
 
-I have been asked my wishes for the technical base components by the company in which I am working. The Java projects can be found [here](https://github.com/vlachenal/webservices-bench) and [here](https://github.com/vlachenal/webservices-bench-client).
+The same customer and statistics services as the Java implementation, with the same paths, headers and messages:
 
-I decide to make C++/Thrift projects to test AnCH Framework in a real project.
+| Protocol                  | Customer service                                           | Statistics service                 |
+|---------------------------|------------------------------------------------------------|------------------------------------|
+| RESTful (JSON)            | `GET/POST/DELETE /rest/customer`, `GET /rest/customer/{id}` | `PUT/DELETE /rest/stats`           |
+| Protocol Buffers (REST)   | `GET/POST/DELETE /protobuf/customer`, `GET /protobuf/customer/{id}` | `PUT/DELETE /protobuf/stats` |
+| Thrift (HTTP)             | `POST /thrift/customer`                                    | `POST /thrift/statistics`          |
 
-## Differences between C++ and Java implamentations
+`request_seq` header (or Thrift request header) enables server side call statistics, consolidated with client
+statistics by `PUT .../stats` and saved in database.
 
-Java server implementation runs on a web server (I use Tomcat). The requests are send through HTTP.
+Differences with the Java implementation:
+- one mapping implementation (the `mapper` header is accepted and the test suite mapper is saved, but Dozer and
+  MapStruct are Java libraries) ;
+- no HATEOAS (Spring HATEOAS) and no SOAP (not supported by AnCH framework) ;
+- SQLite database instead of HSQLDB / PostgreSQL / MySQL: the database file and its tables are created at startup ;
+- `application/x-thrift` content type is Thrift compact protocol, as Java server and `THttpClient` client
+  (`thrift-compact` setting) ;
+- server runtime in test suites is the compiler (`server_jvm_version`) and `AnCH Framework` (`server_jvm_vendor`).
 
-The C++ server implementation is a Thrift standalone server.
+## Layout
+
+| Path                         | Content                                                                          |
+|------------------------------|----------------------------------------------------------------------------------|
+| `inc/wsbench/dto.hpp`        | data transfer objects and their `anch::Mapping` description (JSON)               |
+| `inc/wsbench`, `src/wsbench` | database, DAO, business, statistics cache, application and protocol endpoints   |
+| `src/nginx.cpp`              | nginx application entry point (`libwsbench-nginx.so`)                           |
+| `thrift/`, `protobuf/`       | IDL copied from webservices-bench (code generated at build time)                 |
+| `conf/wsbench.ini`           | configuration example                                                            |
+| `nginx/nginx.conf`           | nginx configuration example                                                      |
+| `test/`                      | unit tests (anch-ut) of every endpoint through `anch::rest::Api::handle`        |
+
+## Build
+
+Prerequisites: GCC 13+ or Clang, CMake 3.25+, Thrift (compiler and library), Boost headers, Protobuf, SQLite3 and
+AnCH framework 0.4 installed with REST (nginx, Thrift, Protocol Buffers) and SQLite3 support:
+
+```sh
+# AnCH framework
+cmake -S anch-framework -B anch-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DANCH_BUILD_TESTS=OFF -DCMAKE_INSTALL_PREFIX=$HOME/anch
+cmake --build anch-build && cmake --install anch-build
+
+# webservices-bench-cpp
+cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=$HOME/anch
+cmake --build build
+ctest --test-dir build
+```
+
+## Run with nginx
+
+The service is served by the anch-rest nginx module, built with nginx (installed by AnCH framework in
+`share/anch/nginx-module`):
+
+```sh
+cd nginx-1.30.6
+./configure --with-threads --with-compat --add-dynamic-module=$HOME/anch/share/anch/nginx-module
+make && make install
+```
+
+Then use `nginx/nginx.conf` (replace its `@...@` placeholders) and `conf/wsbench.ini`:
+- `worker_processes 1`: server call statistics are kept in worker memory until consolidation, requests are
+  executed concurrently by the nginx thread pool ;
+- `underscores_in_headers on`: nginx ignores `request_seq` header otherwise ;
+- the second `anch_rest_app` argument is the configuration file. Database file is relative to nginx working
+  directory unless it is absolute (`anch::sql.wsbench.database`): nginx removes environment variables from worker
+  processes (use the `env` directive to keep `WSBENCH_DB`, `WSBENCH_CPU` and `WSBENCH_MEMORY`).
+
+## License
+
+[WTFPL](COPYING).
