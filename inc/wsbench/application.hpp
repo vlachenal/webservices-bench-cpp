@@ -29,8 +29,6 @@ namespace wsbench {
   struct Settings {
     /*! AnCH SQL configuration name ( \c wsbench.database , \c anch::sql.<name> section) */
     std::string database = "wsbench";
-    /*! SQLite lock waiting time in milliseconds ( \c wsbench.busy-timeout ) */
-    int busyTimeout = 5000;
     /*! Statements executed after every customers have been deleted ( \c wsbench.vacuum , \c ; separated) */
     std::string vacuum;
     /*! Server hardware ( \c wsbench.cpu and \c wsbench.memory ) */

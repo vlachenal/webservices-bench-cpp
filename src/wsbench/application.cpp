@@ -20,9 +20,6 @@ Settings
 Settings::read(const anch::conf::Configuration& conf) {
   Settings settings;
   settings.database = conf.value("wsbench.database").value_or(settings.database);
-  if(std::optional<std::string> timeout = conf.value("wsbench.busy-timeout")) {
-    settings.busyTimeout = std::stoi(*timeout);
-  }
   settings.vacuum = conf.value("wsbench.vacuum").value_or("");
   settings.hardware.cpu = conf.value("wsbench.cpu").value_or("unknown");
   settings.hardware.memory = conf.value("wsbench.memory").value_or("unknown");
@@ -36,7 +33,7 @@ Settings::read(const anch::conf::Configuration& conf) {
 // Constructors +
 Application::Application(Settings settings):
   _settings(std::move(settings)),
-  _db(_settings.database, _settings.busyTimeout),
+  _db(_settings.database),
   _customerDAO(_db, _settings.vacuum),
   _statisticsDAO(_db),
   _cache(),

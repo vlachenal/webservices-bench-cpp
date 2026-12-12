@@ -41,7 +41,10 @@ Differences with the Java implementation:
 ## Build
 
 Prerequisites: GCC 13+ or Clang, CMake 3.25+, Thrift (compiler and library), Boost headers, Protobuf, SQLite3 and
-AnCH framework 0.4 installed with REST (nginx, Thrift, Protocol Buffers) and SQLite3 support:
+AnCH framework installed with REST (nginx, Thrift, Protocol Buffers) and SQLite3 support. The version after 0.4.0
+(`master`, since [anch-framework#76](https://github.com/vlachenal/anch-framework/pull/76)) is required: it installs
+the nginx module C ABI header, and its SQLite3 driver creates the database file and waits for locks
+(`busy-timeout`):
 
 ```sh
 # AnCH framework

@@ -7,14 +7,9 @@
 #include "wsbench/database.hpp"
 
 #include <array>
-#include <filesystem>
-#include <fstream>
-#include <optional>
 #include <string_view>
 
-#include "conf/configuration.hpp"
 #include "sql/resultSet.hpp"
-#include "sql/sqlException.hpp"
 
 using wsbench::Database;
 
@@ -98,38 +93,10 @@ namespace {
     conn.queryExtract(query, [](anch::sql::ResultSet& res) { while(res.next()) {} }); // rows have to be read to execute the statement
   }
 
-  /*!
-   * Create SQLite database file when it does not exist: AnCH SQLite3 driver does not create it,
-   * and an empty file is an empty SQLite database
-   *
-   * \param name the AnCH SQL configuration name
-   */
-  void
-  createDatabaseFile(const std::string& name) {
-    std::optional<std::string> database = anch::conf::Configuration::inst().value("anch::sql." + name + ".database");
-    if(!database) {
-      throw anch::sql::SqlException("anch::sql." + name + ".database is not set");
-    }
-    std::string path = database->substr(0, database->find('?')); // URI parameters
-    if(path.empty() || path.starts_with(':')) { // :memory:
-      return;
-    }
-    if(!std::filesystem::exists(path)) {
-      std::ofstream file(path, std::ios::app);
-      if(!file) {
-	throw anch::sql::SqlException("Unable to create SQLite database " + path);
-      }
-    }
-  }
-
 }
 
 // Constructors +
-Database::Database(const std::string& name, int busyTimeout):
-  _pool((createDatabaseFile(name), anch::sql::SqlConnectionFactory::getInstance().getPool(name))),
-  _busyTimeout(busyTimeout),
-  _initialized(),
-  _mutex() {
+Database::Database(const std::string& name): _pool(anch::sql::SqlConnectionFactory::getInstance().getPool(name)) {
   auto conn = borrow();
   execute(conn.get(), "PRAGMA journal_mode = WAL"); // persistent: stored in database file
   createSchema(conn.get());
@@ -139,17 +106,7 @@ Database::Database(const std::string& name, int busyTimeout):
 // Methods +
 anch::PoolableResource<anch::sql::Connection>
 Database::borrow() {
-  anch::PoolableResource<anch::sql::Connection> conn = _pool.borrowResource();
-  std::lock_guard<std::mutex> lock(_mutex);
-  if(_initialized.insert(&conn.get()).second) { // per connection settings
-    try {
-      execute(conn.get(), "PRAGMA busy_timeout = " + std::to_string(_busyTimeout));
-    } catch(...) {
-      _initialized.erase(&conn.get());
-      throw;
-    }
-  }
-  return conn;
+  return _pool.borrowResource();
 }
 
 void

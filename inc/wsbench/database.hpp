@@ -6,9 +6,7 @@
  */
 #pragma once
 
-#include <mutex>
 #include <string>
-#include <unordered_set>
 
 #include "sql/sqlConnectionFactory.hpp"
 
@@ -18,9 +16,9 @@ namespace wsbench {
    * \brief SQLite database: AnCH SQL connection pool and schema
    *
    * The pool is configured in the \c anch::sql.<name> section of the configuration ( \c driver=SQLite3 ,
-   * \c database=<file> ). The database file is created when it does not exist, and so are the tables.\n
-   * Each connection waits for the locks of the other ones ( \c busy_timeout ) and the database uses WAL journal
-   * mode, so that readers and the writer of the pool do not block each other.
+   * \c database=<file> , \c busy-timeout=<milliseconds> ): the SQLite3 driver creates the database file when it
+   * does not exist, and the tables are created at startup.\n
+   * The database uses WAL journal mode, so that readers and the writer of the pool do not block each other.
    *
    * \author Vincent Lachenal
    */
@@ -30,28 +28,18 @@ namespace wsbench {
   private:
     /*! Connection pool */
     anch::sql::SqlConnectionPool& _pool;
-
-    /*! Lock waiting time (milliseconds) */
-    int _busyTimeout;
-
-    /*! Initialized connections */
-    std::unordered_set<const anch::sql::Connection*> _initialized;
-
-    /*! Initialized connections mutex */
-    std::mutex _mutex;
     // Attributes -
 
     // Constructors +
   public:
     /*!
-     * \ref Database constructor: creates database file and schema
+     * \ref Database constructor: creates schema
      *
      * \param name the AnCH SQL configuration name
-     * \param busyTimeout the lock waiting time (milliseconds)
      *
      * \throw anch::sql::SqlException database error
      */
-    Database(const std::string& name, int busyTimeout);
+    explicit Database(const std::string& name);
 
     Database(const Database&) = delete;
     Database(Database&&) = delete;

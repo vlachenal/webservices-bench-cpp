@@ -25,6 +25,12 @@ foreach(target anch::rest-server anch::rest-nginx anch::rest-thrift anch::codec-
     message(FATAL_ERROR "${target} is missing: AnCH framework has to be built with REST (nginx, Thrift, Protocol Buffers) and SQLite3 support")
   endif()
 endforeach()
+# anch-framework after 0.4.0 (#76): nginx C ABI header installed, SQLite3 database creation and busy timeout
+get_target_property(ANCH_INCLUDE_DIRS anch::rest-nginx INTERFACE_INCLUDE_DIRECTORIES)
+find_file(ANCH_NGINX_ABI_HEADER rest/anch_rest_nginx.h PATHS ${ANCH_INCLUDE_DIRS} NO_DEFAULT_PATH)
+if(NOT ANCH_NGINX_ABI_HEADER)
+  message(FATAL_ERROR "AnCH framework is too old: master after 0.4.0 (pull request #76) is required")
+endif()
 find_package(Protobuf CONFIG REQUIRED)
 find_package(Thrift CONFIG REQUIRED)
 find_package(Boost CONFIG REQUIRED)
@@ -75,11 +81,6 @@ target_compile_options(wsbench PUBLIC -Wall -Wextra -Werror -Wconversion -Wsign-
 # nginx application: libwsbench-nginx.so, loaded by anch-rest nginx module (anch_rest_app directive) +
 add_library(wsbench-nginx MODULE src/nginx.cpp)
 target_link_libraries(wsbench-nginx PRIVATE wsbench anch::rest-nginx)
-# rest/nginxApplication.hpp includes the nginx module C ABI header, installed with the module sources only
-get_filename_component(ANCH_PREFIX "${Anch_DIR}/../../.." ABSOLUTE)
-find_path(ANCH_NGINX_ABI_DIR rest/anch_rest_nginx.h
-  HINTS ${ANCH_PREFIX}/${CMAKE_INSTALL_DATADIR}/anch/nginx-module/inc ${ANCH_PREFIX}/share/anch/nginx-module/inc REQUIRED)
-target_include_directories(wsbench-nginx SYSTEM PRIVATE ${ANCH_NGINX_ABI_DIR})
 set_target_properties(wsbench-nginx PROPERTIES
   CXX_VISIBILITY_PRESET hidden
   VISIBILITY_INLINES_HIDDEN ON
