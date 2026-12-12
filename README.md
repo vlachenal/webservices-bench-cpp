@@ -95,6 +95,12 @@ PostgreSQL and MySQL/MariaDB configurations use the database and the account of 
 MySQL: `OPTIMIZE TABLE` returns rows, tables are rebuilt with `ALTER TABLE ... FORCE` (as `OPTIMIZE TABLE` on
 InnoDB).
 
+## Results
+
+The comparison with the Java implementation on PostgreSQL (throughput, call durations, CPU and memory of servers,
+clients and PostgreSQL) is published in webservices-bench:
+[results-java-vs-cpp.md](https://github.com/vlachenal/webservices-bench/blob/master/results-java-vs-cpp.md).
+
 ## License
 
 [WTFPL](COPYING).
