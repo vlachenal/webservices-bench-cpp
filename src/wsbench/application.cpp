@@ -20,6 +20,7 @@ Settings
 Settings::read(const anch::conf::Configuration& conf) {
   Settings settings;
   settings.database = conf.value("wsbench.database").value_or(settings.database);
+  settings.driver = conf.value("anch::sql." + settings.database + ".driver").value_or(settings.driver);
   settings.vacuum = conf.value("wsbench.vacuum").value_or("");
   settings.hardware.cpu = conf.value("wsbench.cpu").value_or("unknown");
   settings.hardware.memory = conf.value("wsbench.memory").value_or("unknown");
@@ -33,7 +34,7 @@ Settings::read(const anch::conf::Configuration& conf) {
 // Constructors +
 Application::Application(Settings settings):
   _settings(std::move(settings)),
-  _db(_settings.database),
+  _db(_settings.database, _settings.driver),
   _customerDAO(_db, _settings.vacuum),
   _statisticsDAO(_db),
   _cache(),

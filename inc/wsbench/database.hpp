@@ -15,10 +15,12 @@ namespace wsbench {
   /*!
    * \brief SQLite database: AnCH SQL connection pool and schema
    *
-   * The pool is configured in the \c anch::sql.<name> section of the configuration ( \c driver=SQLite3 ,
-   * \c database=<file> , \c busy-timeout=<milliseconds> ): the SQLite3 driver creates the database file when it
-   * does not exist, and the tables are created at startup.\n
-   * The database uses WAL journal mode, so that readers and the writer of the pool do not block each other.
+   * The pool is configured in the \c anch::sql.<name> section of the configuration.\n
+   * SQLite3 ( \c database=<file> , \c busy-timeout=<milliseconds> ): the driver creates the database file when
+   * it does not exist, and the tables are created at startup. The database uses WAL journal mode, so that readers
+   * and the writer of the pool do not block each other.\n
+   * PostgreSQL and MySQL/MariaDB: the tables are created with webservices-bench scripts ( \c sql/customer.sql and
+   * \c sql/customer-mysql.sql ), as for Java implementation.
    *
    * \author Vincent Lachenal
    */
@@ -33,13 +35,14 @@ namespace wsbench {
     // Constructors +
   public:
     /*!
-     * \ref Database constructor: creates schema
+     * \ref Database constructor: creates SQLite3 schema
      *
      * \param name the AnCH SQL configuration name
+     * \param driver the AnCH SQL driver name
      *
      * \throw anch::sql::SqlException database error
      */
-    explicit Database(const std::string& name);
+    Database(const std::string& name, const std::string& driver);
 
     Database(const Database&) = delete;
     Database(Database&&) = delete;

@@ -29,6 +29,8 @@ namespace wsbench {
   struct Settings {
     /*! AnCH SQL configuration name ( \c wsbench.database , \c anch::sql.<name> section) */
     std::string database = "wsbench";
+    /*! AnCH SQL driver ( \c anch::sql.<name>.driver : \c SQLite3 , \c PostgreSQL or \c MySQL ) */
+    std::string driver = "SQLite3";
     /*! Statements executed after every customers have been deleted ( \c wsbench.vacuum , \c ; separated) */
     std::string vacuum;
     /*! Server hardware ( \c wsbench.cpu and \c wsbench.memory ) */
