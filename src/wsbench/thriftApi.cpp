@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include <thrift/protocol/TBinaryProtocol.h>
+#include <thrift/protocol/TCompactProtocol.h>
 #include <thrift/transport/TBufferTransports.h>
 
 #include "CustomerService.h"
@@ -351,11 +353,34 @@ namespace {
     });
   }
 
+  /*!
+   * Install Thrift services with processors instantiated on protocol \c P : \c anch::codec::thriftProtocol reads and
+   * writes messages in memory with this concrete type, the processors (code generated with \c templates option) find
+   * it and call it without virtual call per value ; messages of the other protocol go through \c TProtocol .
+   *
+   * \tparam P the protocol of \c anch::codec::thriftProtocol on \c TMemoryBuffer
+   *
+   * \param api the API
+   * \param app the application
+   * \param defaultProtocol the protocol of \c application/x-thrift
+   */
+  template<typename P>
+  void
+  installProcessors(anch::rest::Api& api, wsbench::Application& app, anch::codec::ThriftProtocol defaultProtocol) {
+    installProcessor(api, "/thrift/customer", std::make_shared<th::CustomerServiceProcessorT<P>>(std::make_shared<CustomerHandler>(app)),
+		     defaultProtocol);
+    installProcessor(api, "/thrift/statistics", std::make_shared<th::StatsServiceProcessorT<P>>(std::make_shared<StatsHandler>(app)),
+		     defaultProtocol);
+  }
+
 }
 
 void
 wsbench::installThrift(anch::rest::Api& api, wsbench::Application& app, bool compact) {
-  const anch::codec::ThriftProtocol protocol = compact ? anch::codec::ThriftProtocol::COMPACT : anch::codec::ThriftProtocol::BINARY;
-  installProcessor(api, "/thrift/customer", std::make_shared<th::CustomerServiceProcessor>(std::make_shared<CustomerHandler>(app)), protocol);
-  installProcessor(api, "/thrift/statistics", std::make_shared<th::StatsServiceProcessor>(std::make_shared<StatsHandler>(app)), protocol);
+  using apache::thrift::transport::TMemoryBuffer;
+  if(compact) {
+    installProcessors<apache::thrift::protocol::TCompactProtocolT<TMemoryBuffer>>(api, app, anch::codec::ThriftProtocol::COMPACT);
+  } else {
+    installProcessors<apache::thrift::protocol::TBinaryProtocolT<TMemoryBuffer>>(api, app, anch::codec::ThriftProtocol::BINARY);
+  }
 }
