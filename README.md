@@ -25,6 +25,9 @@ Differences with the Java implementation:
   MySQL/MariaDB with the tables of webservices-bench scripts (see [Databases](#databases)) ;
 - `application/x-thrift` content type is Thrift compact protocol, as Java server and `THttpClient` client
   (`thrift-compact` setting) ;
+- Thrift code is generated with the `templates` option: processors are instantiated on the protocols that
+  anch-codec-thrift creates in memory (`TCompactProtocolT<TMemoryBuffer>`, `TBinaryProtocolT<TMemoryBuffer>`) and
+  call them without virtual call per value ;
 - server runtime in test suites is the compiler (`server_jvm_version`) and `AnCH Framework` (`server_jvm_vendor`).
 
 ## Layout
