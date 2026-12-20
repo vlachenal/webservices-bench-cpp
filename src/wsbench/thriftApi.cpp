@@ -10,8 +10,6 @@
 #include <string>
 #include <vector>
 
-#include <thrift/protocol/TBinaryProtocol.h>
-#include <thrift/protocol/TCompactProtocol.h>
 #include <thrift/transport/TBufferTransports.h>
 
 #include "CustomerService.h"
@@ -354,33 +352,31 @@ namespace {
   }
 
   /*!
-   * Install Thrift services with processors instantiated on protocol \c P : \c anch::codec::thriftProtocol reads and
-   * writes messages in memory with this concrete type, the processors (code generated with \c templates option) find
-   * it and call it without virtual call per value ; messages of the other protocol go through \c TProtocol .
+   * Install Thrift services with processors instantiated on the concrete type of protocol \c P that
+   * \c anch::codec::thriftProtocol creates in memory ( \c anch::codec::ThriftConcreteProtocol ): the processors (code
+   * generated with \c templates option) find it and call it without virtual call per value ; messages of the other
+   * protocol go through \c TProtocol .
    *
-   * \tparam P the protocol of \c anch::codec::thriftProtocol on \c TMemoryBuffer
+   * \tparam P the protocol of the processors, also the one of \c application/x-thrift
    *
    * \param api the API
    * \param app the application
-   * \param defaultProtocol the protocol of \c application/x-thrift
    */
-  template<typename P>
+  template<anch::codec::ThriftProtocol P>
   void
-  installProcessors(anch::rest::Api& api, wsbench::Application& app, anch::codec::ThriftProtocol defaultProtocol) {
-    installProcessor(api, "/thrift/customer", std::make_shared<th::CustomerServiceProcessorT<P>>(std::make_shared<CustomerHandler>(app)),
-		     defaultProtocol);
-    installProcessor(api, "/thrift/statistics", std::make_shared<th::StatsServiceProcessorT<P>>(std::make_shared<StatsHandler>(app)),
-		     defaultProtocol);
+  installProcessors(anch::rest::Api& api, wsbench::Application& app) {
+    using Protocol = anch::codec::ThriftConcreteProtocol<P>;
+    installProcessor(api, "/thrift/customer", std::make_shared<th::CustomerServiceProcessorT<Protocol>>(std::make_shared<CustomerHandler>(app)), P);
+    installProcessor(api, "/thrift/statistics", std::make_shared<th::StatsServiceProcessorT<Protocol>>(std::make_shared<StatsHandler>(app)), P);
   }
 
 }
 
 void
 wsbench::installThrift(anch::rest::Api& api, wsbench::Application& app, bool compact) {
-  using apache::thrift::transport::TMemoryBuffer;
   if(compact) {
-    installProcessors<apache::thrift::protocol::TCompactProtocolT<TMemoryBuffer>>(api, app, anch::codec::ThriftProtocol::COMPACT);
+    installProcessors<anch::codec::ThriftProtocol::COMPACT>(api, app);
   } else {
-    installProcessors<apache::thrift::protocol::TBinaryProtocolT<TMemoryBuffer>>(api, app, anch::codec::ThriftProtocol::BINARY);
+    installProcessors<anch::codec::ThriftProtocol::BINARY>(api, app);
   }
 }

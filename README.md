@@ -26,8 +26,10 @@ Differences with the Java implementation:
 - `application/x-thrift` content type is Thrift compact protocol, as Java server and `THttpClient` client
   (`thrift-compact` setting) ;
 - Thrift code is generated with the `templates` option: processors are instantiated on the protocols that
-  anch-codec-thrift creates in memory (`TCompactProtocolT<TMemoryBuffer>`, `TBinaryProtocolT<TMemoryBuffer>`) and
-  call them without virtual call per value ;
+  anch-codec-thrift creates in memory (`anch::codec::ThriftConcreteProtocol`: `TCompactProtocolT<TMemoryBuffer>`,
+  `TBinaryProtocolT<TMemoryBuffer>`) and call them without virtual call per value ;
+- the customers search reserves its list with the number of rows of the result when the database driver knows it
+  (PostgreSQL) ;
 - server runtime in test suites is the compiler (`server_jvm_version`) and `AnCH Framework` (`server_jvm_vendor`).
 
 ## Layout
@@ -48,9 +50,10 @@ Differences with the Java implementation:
 Prerequisites: GCC 13+ or Clang, CMake 3.25+, Thrift (compiler and library), Boost headers, Protobuf, SQLite3 and
 AnCH framework installed with REST (nginx, Thrift, Protocol Buffers) and SQLite3 support (PostgreSQL and MySQL
 drivers to use these databases). The version after 0.4.0
-(`master`, since [anch-framework#76](https://github.com/vlachenal/anch-framework/pull/76)) is required: it installs
-the nginx module C ABI header, and its SQLite3 driver creates the database file and waits for locks
-(`busy-timeout`):
+(`master`, since [anch-framework#86](https://github.com/vlachenal/anch-framework/pull/86)) is required: it installs
+the nginx module C ABI header, its SQLite3 driver creates the database file and waits for locks (`busy-timeout`), its
+result sets give their number of rows (`ResultSet::rowCount`) and anch-codec-thrift names the protocols it creates
+(`ThriftConcreteProtocol`):
 
 ```sh
 # AnCH framework

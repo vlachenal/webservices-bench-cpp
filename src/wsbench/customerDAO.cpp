@@ -7,6 +7,7 @@
 #include "wsbench/customerDAO.hpp"
 
 #include <cstddef>
+#include <optional>
 #include <sstream>
 
 #include "uuid.hpp"
@@ -93,6 +94,11 @@ CustomerDAO::search(const wsbench::SearchRequest& request) {
   std::vector<Customer> customers;
   auto conn = _db.borrow();
   conn.get().queryMapRow(query.getQuery(), [&customers](anch::sql::ResultSet& res) {
+    if(customers.empty()) { // number of rows known once the first one is read (PostgreSQL reads the whole result)
+      if(const std::optional<std::size_t> rows = res.rowCount()) {
+	customers.reserve(*rows);
+      }
+    }
     Customer customer;
     customer.id = res.get<std::string>(0);
     res.get<std::string>(1, customer.firstName);
